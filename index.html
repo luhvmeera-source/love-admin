@@ -11,14 +11,14 @@ main{max-width:760px;margin:auto}h1,h2{font-family:'Dancing Script',cursive}
 .glass{background:#fff7;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid #fff;border-radius:20px;padding:16px;margin:12px 0;box-shadow:inset 0 1px 10px #fff,0 10px 30px #805c6b25}
 .row{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.row .glass{margin:0}
 button{font:700 16px 'Cormorant Garamond',serif;color:#FFF9F2;background:#805C6B;border:0;border-radius:30px;padding:9px 18px;margin:4px;cursor:pointer}
-input{font:inherit;width:100%;padding:12px;border:1px solid #e9c6cf;border-radius:12px}
+input{font:inherit;width:100%;padding:12px;margin-bottom:8px;border:1px solid #e9c6cf;border-radius:12px}
 .letter{background:#FFF9F2;border:6px double #e9c6cf;padding:16px;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere;cursor:pointer}
 #view{position:fixed;inset:0;overflow:auto;background:#FFF9F2;padding:24px}
 #view p{white-space:pre-wrap;overflow-wrap:anywhere;max-width:640px;margin:16px auto;font:600 24px/1.7 'Dancing Script'}
 [hidden]{display:none!important}
 .letter,#view{background:radial-gradient(circle at 0 10px,#fff 8px,#c98fa0 9px,transparent 10px) left/18px 20px repeat-y,radial-gradient(circle at 100% 10px,#fff 8px,#c98fa0 9px,transparent 10px) right/18px 20px repeat-y,#FFF9F2}.letter{padding:16px 28px;border:1px solid #e9c6cf}
 </style></head><body><main>
-<form id="login" class="glass"><h1>Your private corner ♡</h1><p>Enter your email and we will send you a login link.</p><input id="email" type="email" required autocomplete="email" aria-label="Email"><button>Email me a login link</button><p id="msg" role="status"></p></form>
+<form id="login" class="glass"><h1>Your private corner ♡</h1><p>Log in with your email and password.</p><input id="email" type="email" required autocomplete="username" aria-label="Email" placeholder="Email"><input id="password" type="password" required autocomplete="current-password" aria-label="Password" placeholder="Password"><button>Log in</button><p id="msg" role="status"></p></form>
 <div id="dash" hidden>
 <button id="out">Log out</button>
 <h1>Overview</h1><div id="stats" class="row"></div>
@@ -65,8 +65,10 @@ $('inbox').onclick=$('inbox').onkeydown=e=>{if(e.type==='keydown'&&e.key!=='Ente
 function show(session){$('login').hidden=!!session;$('dash').hidden=!session;
 if(session&&!channel){load();channel=db.channel('live').on('postgres_changes',{event:'*',schema:'public',table:'love_letters'},load).on('postgres_changes',{event:'INSERT',schema:'public',table:'website_events'},load).subscribe()}}
 $('login').onsubmit=async e=>{e.preventDefault();if(!db){$('msg').textContent='Add your Supabase URL and key to this file first.';return}
-const {error}=await db.auth.signInWithOtp({email:$('email').value,options:{shouldCreateUser:false,emailRedirectTo:location.href.split('#')[0]}});
-$('msg').textContent=error?'No link was sent: '+error.message:'Check your email and tap the link.'};
+$('msg').textContent='Logging in…';
+const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+$('msg').textContent=error?'Could not log in: '+error.message:'';
+if(!error)$('password').value=''};
 $('out').onclick=async()=>{await db.auth.signOut();location.reload()};
 if(db)db.auth.onAuthStateChange((_,s)=>setTimeout(()=>show(s)));
 </script></body></html>
