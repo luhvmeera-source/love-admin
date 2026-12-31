@@ -37,7 +37,7 @@ const db=URL_.startsWith('http')?supabase.createClient(URL_,KEY):null;
 const M='January February March April May June July August September October November December'.split(' ');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const when=d=>new Date(d).toLocaleString();
-const NAMES={visit:'Website entered',envelope_opened:'envelope opened',letter_viewed:'letter shown',all_opened:'All 12 letters opened',surprise_opened:'Final surprise shown',reply_opened:'Reply envelope opened',writing_started:'Started writing',message_sent:'Message submitted'};
+const NAMES={visit:'Website entered',envelope_opened:'envelope opened',letter_viewed:'letter shown',all_opened:'All 12 letters opened',surprise_opened:'Final surprise shown',reply_opened:'Reply envelope opened',writing_started:'Started writing',message_sent:'Message submitted',cover_opened:'Front cover opened',seal_broken:'seal broken',letter_closed:'letter closed',write_tapped:'Tapped "Write to me"',title_added:'Typed a title',name_added:'Typed a name',send_tapped:'Tapped send',write_another:'Chose to write another letter',left_page:'Left the page',came_back:'Came back to the page'};
 let letters=[],channel=null;
 async function load(){
 const [a,b]=await Promise.all([db.from('website_events').select('*').order('created_at',{ascending:false}).limit(1000),db.from('love_letters').select('*').order('created_at',{ascending:false})]);
