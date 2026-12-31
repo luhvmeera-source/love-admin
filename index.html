@@ -41,7 +41,7 @@ const NAMES={visit:'Website entered',envelope_opened:'envelope opened',letter_vi
 let letters=[],channel=null;
 async function load(){
 const [a,b]=await Promise.all([db.from('website_events').select('*').order('created_at',{ascending:false}).limit(1000),db.from('love_letters').select('*').order('created_at',{ascending:false})]);
-if(a.error||b.error){$('stats').textContent='Could not load. Refresh the page to try again.';return}
+if(a.error||b.error){$('stats').textContent='Could not load: '+(a.error||b.error).message;return}
 const ev=a.data;letters=b.data;
 const has=t=>ev.some(e=>e.event_type===t)?'Yes':'Not yet';
 const n=t=>ev.filter(e=>e.event_type===t);
@@ -51,8 +51,8 @@ const unread=letters.filter(l=>!l.is_read).length;
 $('inboxh').textContent='Letters From Him ♡'+(unread?` (${unread} unread)`:'');document.title=(unread?`(${unread}) `:'')+'Letters From Him ♡';
 $('inbox').innerHTML=letters.map(l=>`<div class="letter" tabindex="0" role="button" data-id="${l.id}"><b>${l.is_read?'':'● Unread. '}${esc(l.title||'A letter for you')}</b><br>${esc(l.sender||'No name')}, ${when(l.created_at)}<br>${esc(l.content.slice(0,160))}${l.content.length>160?'…':''}</div>`).join('')||'<p class="glass">His letter will appear here once he sends it.</p>';
 $('months').innerHTML=M.map((m,i)=>{const o=n('envelope_opened').filter(e=>e.letter===i+1).pop();return `<div class="glass"><b>${m}</b><br>${o?'First opened '+when(o.created_at):'Not opened'}</div>`}).join('');
-$('time').innerHTML=ev.map(e=>`<div>${when(e.created_at)}: <b>${e.letter?esc(M[e.letter-1])+' ':''}${esc(NAMES[e.event_type])}</b> (visitor ${esc(e.session_id.slice(0,4))})</div>`).join('')||'No activity yet.'}
-function open_(id){const l=letters.find(x=>x.id===id),v=$('view');if(!l)return;
+$('time').innerHTML=ev.map(e=>`<div>${when(e.created_at)}: <b>${e.letter?esc(M[e.letter-1])+' ':''}${esc(NAMES[e.event_type]||e.event_type)}</b> (visitor ${esc(String(e.session_id??'').slice(0,4))})</div>`).join('')||'No activity yet.'}
+function open_(id){const l=letters.find(x=>String(x.id)===String(id)),v=$('view');if(!l)return;
 v.innerHTML=`<button data-a="close">Close</button><button data-a="read">${l.is_read?'Mark as unread':'Mark as read'}</button><button data-a="copy">Copy text</button><button data-a="del">Delete</button><h1>${esc(l.title||'A letter for you')}</h1><div>${esc(l.sender||'No name')}, ${when(l.created_at)}</div><p>${esc(l.content)}</p>`;v.hidden=false;
 v.onclick=async e=>{const a=e.target.dataset.a;if(!a)return;
 if(a==='copy'){await navigator.clipboard.writeText(l.content);e.target.textContent='Copied';return}
