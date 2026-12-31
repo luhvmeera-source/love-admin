@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Letters From Him ♡</title>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&family=Cormorant+Garamond:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{font:500 18px/1.5 'Cormorant Garamond',serif;color:#805C6B;margin:0;padding:24px 16px;min-height:100vh;background:linear-gradient(135deg,#F6DCE5,#E6DDF5,#DCEAF6,#DCEEE4);background-attachment:fixed}
+main{max-width:760px;margin:auto}h1,h2{font-family:'Dancing Script',cursive}
+.glass{background:#fff7;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid #fff;border-radius:20px;padding:16px;margin:12px 0;box-shadow:inset 0 1px 10px #fff,0 10px 30px #805c6b25}
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.row .glass{margin:0}
+button{font:700 16px 'Cormorant Garamond',serif;color:#FFF9F2;background:#805C6B;border:0;border-radius:30px;padding:9px 18px;margin:4px;cursor:pointer}
+input{font:inherit;width:100%;padding:12px;border:1px solid #e9c6cf;border-radius:12px}
+.letter{background:#FFF9F2;border:6px double #e9c6cf;padding:16px;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere;cursor:pointer}
+#view{position:fixed;inset:0;overflow:auto;background:#FFF9F2;padding:24px}
+#view p{white-space:pre-wrap;overflow-wrap:anywhere;max-width:640px;margin:16px auto;font:600 24px/1.7 'Dancing Script'}
+[hidden]{display:none!important}
+.letter,#view{background:radial-gradient(circle at 0 10px,#fff 8px,#c98fa0 9px,transparent 10px) left/18px 20px repeat-y,radial-gradient(circle at 100% 10px,#fff 8px,#c98fa0 9px,transparent 10px) right/18px 20px repeat-y,#FFF9F2}.letter{padding:16px 28px;border:1px solid #e9c6cf}
+</style></head><body><main>
+<form id="login" class="glass"><h1>Your private corner ♡</h1><p>Enter your email and we will send you a login link.</p><input id="email" type="email" required autocomplete="email" aria-label="Email"><button>Email me a login link</button><p id="msg" role="status"></p></form>
+<div id="dash" hidden>
+<button id="out">Log out</button>
+<h1>Overview</h1><div id="stats" class="row"></div>
+<h2 id="inboxh">Letters From Him ♡</h2><div id="inbox"></div>
+<h2>Letter activity</h2><div id="months" class="row"></div>
+<h2>Activity timeline</h2><div id="time" class="glass"></div>
+</div></main>
+<div id="view" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// ▼▼ PASTE YOUR SUPABASE DETAILS HERE (same as index.html) ▼▼
+const URL_='YOUR_SUPABASE_URL', KEY='YOUR_SUPABASE_ANON_PUBLIC_KEY';
+// ▲▲ anon/public key only ▲▲
+const $=id=>document.getElementById(id);
+const db=URL_.startsWith('http')?supabase.createClient(URL_,KEY):null;
+const M='January February March April May June July August September October November December'.split(' ');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const when=d=>new Date(d).toLocaleString();
+const NAMES={visit:'Website entered',envelope_opened:'envelope opened',letter_viewed:'letter shown',all_opened:'All 12 letters opened',surprise_opened:'Final surprise shown',reply_opened:'Reply envelope opened',writing_started:'Started writing',message_sent:'Message submitted'};
+let letters=[],channel=null;
+async function load(){
+const [a,b]=await Promise.all([db.from('website_events').select('*').order('created_at',{ascending:false}).limit(1000),db.from('love_letters').select('*').order('created_at',{ascending:false})]);
+if(a.error||b.error){$('stats').textContent='Could not load. Refresh the page to try again.';return}
+const ev=a.data;letters=b.data;
+const has=t=>ev.some(e=>e.event_type===t)?'Yes':'Not yet';
+const n=t=>ev.filter(e=>e.event_type===t);
+const uniq=t=>new Set(n(t).map(e=>e.letter)).size;
+$('stats').innerHTML=[['Visits',n('visit').length],['Envelopes opened',uniq('envelope_opened')+' of 12'],['Letters shown',uniq('letter_viewed')+' of 12'],['Final surprise',has('surprise_opened')],['Reply envelope',has('reply_opened')],['Message sent',letters.length?when(letters[0].created_at):'Not yet'],['Latest activity',ev[0]?when(ev[0].created_at):'None yet']].map(([k,v])=>`<div class="glass">${k}<br><b>${v}</b></div>`).join('');
+const unread=letters.filter(l=>!l.is_read).length;
+$('inboxh').textContent='Letters From Him ♡'+(unread?` (${unread} unread)`:'');document.title=(unread?`(${unread}) `:'')+'Letters From Him ♡';
+$('inbox').innerHTML=letters.map(l=>`<div class="letter" tabindex="0" role="button" data-id="${l.id}"><b>${l.is_read?'':'● Unread. '}${esc(l.title||'A letter for you')}</b><br>${esc(l.sender||'No name')}, ${when(l.created_at)}<br>${esc(l.content.slice(0,160))}${l.content.length>160?'…':''}</div>`).join('')||'<p class="glass">His letter will appear here once he sends it.</p>';
+$('months').innerHTML=M.map((m,i)=>{const o=n('envelope_opened').filter(e=>e.letter===i+1).pop();return `<div class="glass"><b>${m}</b><br>${o?'First opened '+when(o.created_at):'Not opened'}</div>`}).join('');
+$('time').innerHTML=ev.map(e=>`<div>${when(e.created_at)}: <b>${e.letter?esc(M[e.letter-1])+' ':''}${esc(NAMES[e.event_type])}</b> (visitor ${esc(e.session_id.slice(0,4))})</div>`).join('')||'No activity yet.'}
+function open_(id){const l=letters.find(x=>x.id===id),v=$('view');if(!l)return;
+v.innerHTML=`<button data-a="close">Close</button><button data-a="read">${l.is_read?'Mark as unread':'Mark as read'}</button><button data-a="copy">Copy text</button><button data-a="del">Delete</button><h1>${esc(l.title||'A letter for you')}</h1><div>${esc(l.sender||'No name')}, ${when(l.created_at)}</div><p>${esc(l.content)}</p>`;v.hidden=false;
+v.onclick=async e=>{const a=e.target.dataset.a;if(!a)return;
+if(a==='copy'){await navigator.clipboard.writeText(l.content);e.target.textContent='Copied';return}
+let r={};
+if(a==='read')r=await db.from('love_letters').update({is_read:!l.is_read}).eq('id',id);
+if(a==='del'){if(!confirm('Delete this letter forever?'))return;r=await db.from('love_letters').delete().eq('id',id)}
+if(r.error){alert('That did not work. Please try again.');return}
+v.hidden=true;load()}}
+$('inbox').onclick=$('inbox').onkeydown=e=>{if(e.type==='keydown'&&e.key!=='Enter')return;const c=e.target.closest('[data-id]');if(c)open_(c.dataset.id)};
+function show(session){$('login').hidden=!!session;$('dash').hidden=!session;
+if(session&&!channel){load();channel=db.channel('live').on('postgres_changes',{event:'*',schema:'public',table:'love_letters'},load).on('postgres_changes',{event:'INSERT',schema:'public',table:'website_events'},load).subscribe()}}
+$('login').onsubmit=async e=>{e.preventDefault();if(!db){$('msg').textContent='Add your Supabase URL and key to this file first.';return}
+const {error}=await db.auth.signInWithOtp({email:$('email').value,options:{shouldCreateUser:false,emailRedirectTo:location.href.split('#')[0]}});
+$('msg').textContent=error?'No link was sent: '+error.message:'Check your email and tap the link.'};
+$('out').onclick=async()=>{await db.auth.signOut();location.reload()};
+if(db)db.auth.onAuthStateChange((_,s)=>setTimeout(()=>show(s)));
+</script></body></html>
